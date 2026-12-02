@@ -62,7 +62,7 @@ export default function Invoice({ order, generatedAt, onClose, store = { name: '
           <div className="invoice-table-wrap">
             <table className="invoice-table">
               <thead><tr><th scope="col">DESCRIPTION</th><th scope="col">QUANTITY</th><th scope="col">AMOUNT (USD)</th></tr></thead>
-              <tbody><tr><td>Customer order {order.id}</td><td>{order.items}</td><td>{money(order.total)}</td></tr></tbody>
+              <tbody><tr><td>{order.productName || `Customer order ${order.id}`}</td><td>{order.items}</td><td>{money(order.total)}</td></tr></tbody>
             </table>
           </div>
           <div className="invoice-total"><span>Total (USD)</span><strong>{money(order.total)}</strong></div>

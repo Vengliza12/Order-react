@@ -6,7 +6,7 @@ export default function StatusPill({ status }) {
     <span className={`status-pill ${className}`}>
       {status === "Completed" ? (
         <CheckCircle2 size={13} />
-      ) : status === "Cancelled" || status === "Out of stock" ? (
+      ) : status === "Cancelled" ? (
         <CircleX size={13} />
       ) : (
         <Clock3 size={13} />

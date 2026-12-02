@@ -97,3 +97,8 @@ button:disabled{cursor:not-allowed;opacity:.6}
 .invoice-heading>div:first-child{min-width:0;overflow-wrap:anywhere}
 @media(max-width:700px){.store-switch select{max-width:105px;font-size:10px}.store-switch{padding:0 6px}.store-switch .store-dot{display:none}}
 @media(max-width:480px){.topbar-right{gap:6px}.topbar-right .notification{display:none}.breadcrumb{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+.order-status-filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.order-status-filters button{min-height:38px;padding:0 12px;border:1px solid #e9e9f0;border-radius:8px;background:#fff;color:#55546b;font:inherit;font-size:12px;font-weight:600}
+.order-status-filters button:hover{background:#f7f6ff}
+.order-status-filters button[aria-pressed="true"]{background:#ede9ff;border-color:#c9bfff;color:#4f40bc}
+.order-status-filters button:focus-visible{outline:2px solid #6d5ce7;outline-offset:2px}

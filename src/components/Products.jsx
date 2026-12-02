@@ -1,6 +1,5 @@
-import { Search, Trash2 } from "lucide-react";
+import { Pencil, Search, Trash2 } from "lucide-react";
 import PageHeading from "./PageHeading";
-import StatusPill from "./StatusPill";
 import EmptyState from "./EmptyState";
 import { money } from "../utils/format";
 
@@ -9,14 +8,15 @@ export default function Products({
   search,
   onSearchChange,
   onAddProduct,
+  onEditProduct,
   onDeleteProduct,
 }) {
   return (
     <section>
       <PageHeading
         title="Products"
-        subtitle="Manage your menu, prices, and stock levels."
-        actionLabel="Add product"
+        subtitle="Manage your menu and prices."
+        actionLabel={onAddProduct ? "Add product" : undefined}
         onAction={onAddProduct}
       />
       <div className="toolbar">
@@ -38,8 +38,6 @@ export default function Products({
                 <th>PRODUCT</th>
                 <th>CATEGORY</th>
                 <th>PRICE</th>
-                <th>STOCK</th>
-                <th>STATUS</th>
                 <th>ACTIONS</th>
               </tr>
             </thead>
@@ -54,19 +52,29 @@ export default function Products({
                   </td>
                   <td>{p.category}</td>
                   <td className="strong-cell">{money(p.price)}</td>
-                  <td>{p.stock}</td>
                   <td>
-                    <StatusPill status={p.status} />
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="delete-button"
-                      aria-label={`Delete ${p.name}`}
-                      onClick={() => onDeleteProduct(p.id)}
-                    >
-                      <Trash2 size={15} /> Delete
-                    </button>
+                    <div className="row-actions">
+                      {onEditProduct && (
+                        <button
+                          type="button"
+                          className="edit-button"
+                          aria-label={`Edit ${p.name}`}
+                          onClick={() => onEditProduct(p)}
+                        >
+                          <Pencil size={15} /> Edit
+                        </button>
+                      )}
+                      {onDeleteProduct && (
+                        <button
+                          type="button"
+                          className="delete-button"
+                          aria-label={`Delete ${p.name}`}
+                          onClick={() => onDeleteProduct(p.id)}
+                        >
+                          <Trash2 size={15} /> Delete
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

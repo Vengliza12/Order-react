@@ -1,9 +1,9 @@
 export const initialProducts = [
-  { id: 1, name: 'Iced Latte', category: 'Coffee', price: 3.5, stock: 28, status: 'Available', emoji: '🧋' },
-  { id: 2, name: 'Cappuccino', category: 'Coffee', price: 3, stock: 18, status: 'Available', emoji: '☕' },
-  { id: 3, name: 'Matcha Latte', category: 'Tea', price: 4, stock: 12, status: 'Available', emoji: '🍵' },
-  { id: 4, name: 'Blueberry Muffin', category: 'Bakery', price: 2.75, stock: 0, status: 'Out of stock', emoji: '🧁' },
-  { id: 5, name: 'Strawberry Soda', category: 'Drinks', price: 2.5, stock: 22, status: 'Available', emoji: '🥤' },
+  { id: 1, name: 'Iced Latte', category: 'Coffee', price: 3.5, emoji: '🧋' },
+  { id: 2, name: 'Cappuccino', category: 'Coffee', price: 3, emoji: '☕' },
+  { id: 3, name: 'Matcha Latte', category: 'Tea', price: 4, emoji: '🍵' },
+  { id: 4, name: 'Blueberry Muffin', category: 'Bakery', price: 2.75, emoji: '🧁' },
+  { id: 5, name: 'Strawberry Soda', category: 'Drinks', price: 2.5, emoji: '🥤' },
 ]
 
 export const initialOrders = [

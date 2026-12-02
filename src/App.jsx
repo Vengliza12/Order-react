@@ -9,12 +9,12 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import Sidebar from "./components/Sidebar";
-import { sugarLevels } from "./data";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 
 import Products from "./components/Products";
 import Orders from "./components/Orders";
+import OrderForm from "./components/OrderForm";
 import Store from "./components/Store";
 import {
   WORKSPACE_KEY,
@@ -36,6 +36,9 @@ import useRoles from "./hooks/useRoles";
 import usePermissions from "./hooks/usePermissions";
 import useStores from "./hooks/useStores";
 import { pagePermissions, readStored, storeSession } from "./utils/auth";
+
+const productEditRoles = new Set(["admin", "administrator", "owner"]);
+const productCategories = ["Coffee", "Tea", "Drinks", "Bakery", "Food"];
 
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
@@ -106,8 +109,11 @@ function App() {
     backendRoles.reload();
     backendPermissions.reload();
   }
-  const allowedPages = Object.keys(pagePermissions).filter((page) =>
-    can(pagePermissions[page]),
+  const canEditProducts = productEditRoles.has(role?.name.trim().toLowerCase());
+  const canManageProducts = can("products.manage");
+  const allowedPages = Object.keys(pagePermissions).filter(
+    (page) =>
+      can(pagePermissions[page]) || (page === "Products" && canEditProducts),
   );
 
   const nextOrderId = useRef(
@@ -119,8 +125,9 @@ function App() {
     ) + 1,
   );
   const [search, setSearch] = useState("");
-  const [showProductForm, setShowProductForm] = useState(false);
+  const [productForm, setProductForm] = useState(null);
   const [showOrderForm, setShowOrderForm] = useState(false);
+  const editingProduct = productForm?.id != null;
 
   const filteredProducts = useMemo(
     () =>
@@ -140,51 +147,39 @@ function App() {
     [orders, search],
   );
 
-  function addProduct(event) {
+  function saveProduct(event) {
     event.preventDefault();
-    if (!can("products.manage")) return;
+    if (
+      backendStores.busy ||
+      !(editingProduct ? canEditProducts : canManageProducts)
+    )
+      return;
     const form = new FormData(event.currentTarget);
     const name = form.get("name").trim();
     const price = Number(form.get("price"));
-    const stock = Number(form.get("stock"));
-    if (!name || price <= 0 || stock < 0) return;
-    setProducts((current) => [
-      {
-        id: crypto.randomUUID(),
-        name,
-        category: form.get("category"),
-        price,
-        stock,
-        status: stock > 0 ? "Available" : "Out of stock",
-        emoji: "🧋",
-      },
-      ...current,
-    ]);
-    setShowProductForm(false);
+    const category = form.get("category");
+    if (!name || !category || !Number.isFinite(price) || price <= 0) return;
+    const fields = { name, category, price };
+    if (editingProduct) {
+      setProducts((current) =>
+        current.map((product) =>
+          product.id === productForm.id ? { ...product, ...fields } : product,
+        ),
+      );
+    } else {
+      const product = { id: crypto.randomUUID(), ...fields, emoji: "🧋" };
+      setProducts((current) => [product, ...current]);
+    }
+    setProductForm(null);
   }
 
-  function addOrder(event) {
-    event.preventDefault();
-    if (!can("orders.manage")) return;
-    const form = new FormData(event.currentTarget);
-    const customer = form.get("customer").trim();
-    const total = Number(form.get("total"));
-    const sugarLevel = form.get("sugarLevel");
-    if (
-      !customer ||
-      total <= 0 ||
-      !sugarLevels.some((option) => option.value === sugarLevel)
-    )
-      return;
+  function addOrder(fields) {
+    if (!can("orders.manage") || backendStores.busy) return;
     const id = `ORD-${nextOrderId.current++}`;
     setOrders((current) => [
       {
         id,
-        customer,
-        products: [],
-        sugarLevel,
-        items: Number(form.get("items")) || 1,
-        total,
+        ...fields,
         status: "Pending",
         date: "Just now",
       },
@@ -194,7 +189,7 @@ function App() {
   }
 
   function deleteProduct(id) {
-    if (!can("products.manage")) return;
+    if (!canManageProducts) return;
     setProducts((current) => current.filter((product) => product.id !== id));
   }
 
@@ -221,7 +216,7 @@ function App() {
       return;
     setWorkspace((current) => ({ ...current, activeStoreId: storeId }));
     setSearch("");
-    setShowProductForm(false);
+    setProductForm(null);
     setShowOrderForm(false);
   }
 
@@ -236,12 +231,12 @@ function App() {
       throw new Error("You do not have permission to manage stores.");
     await backendStores.remove(storeId);
     setSearch("");
-    setShowProductForm(false);
+    setProductForm(null);
     setShowOrderForm(false);
   }
 
   function navigate(page) {
-    if (!can(pagePermissions[page])) return;
+    if (!allowedPages.includes(page)) return;
     setActivePage(page);
     setSearch("");
     setSidebarOpen(false);
@@ -252,7 +247,7 @@ function App() {
     setActivePage("Dashboard");
     setSearch("");
     setSidebarOpen(false);
-    setShowProductForm(false);
+    setProductForm(null);
     setShowOrderForm(false);
   }
 
@@ -262,7 +257,7 @@ function App() {
       setActivePage("Dashboard");
       setSearch("");
       setSidebarOpen(false);
-      setShowProductForm(false);
+      setProductForm(null);
       setShowOrderForm(false);
     }
     return success;
@@ -368,8 +363,11 @@ function App() {
               products={filteredProducts}
               search={search}
               onSearchChange={setSearch}
-              onAddProduct={() => setShowProductForm(true)}
-              onDeleteProduct={deleteProduct}
+              onAddProduct={
+                canManageProducts ? () => setProductForm({}) : undefined
+              }
+              onEditProduct={canEditProducts ? setProductForm : undefined}
+              onDeleteProduct={canManageProducts ? deleteProduct : undefined}
             />
           )}
           {pageTitle === "Orders" && (
@@ -436,26 +434,34 @@ function App() {
         <Footer />
       </div>
 
-      {showProductForm && can("products.manage") && (
+      {productForm && (editingProduct ? canEditProducts : canManageProducts) && (
         <Modal
-          title="Add new product"
-          onClose={() => setShowProductForm(false)}
-          onSubmit={addProduct}
+          title={editingProduct ? "Edit product" : "Add new product"}
+          onClose={() => setProductForm(null)}
+          onSubmit={saveProduct}
           submitLabel="Save product"
+          busy={backendStores.busy}
         >
           <label>
             Product name
-            <input name="name" placeholder="e.g. Vanilla Latte" required />
+            <input
+              name="name"
+              defaultValue={productForm.name}
+              placeholder="e.g. Vanilla Latte"
+              required
+            />
           </label>
           <div className="form-row">
             <label>
               Category
-              <select name="category">
-                <option>Coffee</option>
-                <option>Tea</option>
-                <option>Drinks</option>
-                <option>Bakery</option>
-                <option>Food</option>
+              <select name="category" defaultValue={productForm.category}>
+                {productForm.category &&
+                  !productCategories.includes(productForm.category) && (
+                    <option>{productForm.category}</option>
+                  )}
+                {productCategories.map((category) => (
+                  <option key={category}>{category}</option>
+                ))}
               </select>
             </label>
             <label>
@@ -465,81 +471,21 @@ function App() {
                 type="number"
                 min="0.01"
                 step="0.01"
+                defaultValue={productForm.price}
                 placeholder="3.50"
                 required
               />
             </label>
           </div>
-          <label>
-            Stock quantity
-            <input
-              name="stock"
-              type="number"
-              min="0"
-              placeholder="20"
-              required
-            />
-          </label>
         </Modal>
       )}
       {showOrderForm && can("orders.manage") && (
-        <Modal
-          title="Create new order"
+        <OrderForm
+          products={products}
           onClose={() => setShowOrderForm(false)}
           onSubmit={addOrder}
-          submitLabel="Create order"
-        >
-          <label>
-            Customer name
-            <input name="customer" placeholder="Customer name" required />
-          </label>
-          <label>
-            products
-            <select name="products" defaultValue="">
-              <option value="" disabled>
-                Select product
-              </option>
-              {products.map((product) => (
-                <option key={product.id} value={product.id}>
-                  {product.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Sugar level
-            <select name="sugarLevel" defaultValue="100%" required>
-              {sugarLevels.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="form-row">
-            <label>
-              Number of items
-              <input
-                name="items"
-                type="number"
-                min="1"
-                defaultValue="1"
-                required
-              />
-            </label>
-            <label>
-              Total ($)
-              <input
-                name="total"
-                type="number"
-                min="0.01"
-                step="0.01"
-                placeholder="10.00"
-                required
-              />
-            </label>
-          </div>
-        </Modal>
+          busy={backendStores.busy}
+        />
       )}
     </div>
   );
@@ -578,7 +524,6 @@ function Dashboard({
     {
       label: "Products",
       value: products.length.toString(),
-      change: `${products.filter((p) => p.stock > 0).length} active`,
       icon: Package,
       color: "orange",
       note: "in your catalog",
@@ -623,10 +568,12 @@ function Dashboard({
             </div>
             <div className="stat-value">{value}</div>
             <div className="stat-bottom">
-              <span className="stat-change">
-                <TrendingUp size={13} />
-                {change}
-              </span>
+              {change && (
+                <span className="stat-change">
+                  <TrendingUp size={13} />
+                  {change}
+                </span>
+              )}
               <span>{note}</span>
             </div>
           </div>
@@ -703,15 +650,6 @@ function Dashboard({
               <ArrowUpRight size={16} />
             </button>
           )}
-          <div className="inventory-note">
-            <span className="inventory-dot" />
-            <span>
-              <strong>
-                {products.filter((p) => p.stock === 0).length} products
-              </strong>{" "}
-              are out of stock
-            </span>
-          </div>
         </div>
       </div>
     </section>
