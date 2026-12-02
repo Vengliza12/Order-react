@@ -1,0 +1,25 @@
+{
+  "name": "digital-order-react",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test src/utils/*.test.js",
+    "test:integration": "node --test test/users.integration.test.mjs",
+    "test:roles:integration": "node --test test/roles.integration.test.mjs",
+    "test:permissions:integration": "node --test test/permissions.integration.test.mjs",
+    "test:stores:integration": "node --test test/stores.integration.test.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.0.5"
+  }
+}
